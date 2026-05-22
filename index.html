@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NAND Flash Memory Simulation</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="glass-panel header">
+            <div class="logo">
+                <i class="fa-solid fa-microchip"></i>
+                <h1>NAND Flash Memory Simulator</h1>
+            </div>
+            <div class="header-controls">
+            </div>
+        </header>
+
+        <!-- Live Metrics Dashboard -->
+        <section class="metrics-grid">
+            <div class="metric-card glass-panel">
+                <div class="metric-icon"><i class="fa-solid fa-rotate"></i></div>
+                <div class="metric-info">
+                    <h3>Total P/E Cycles</h3>
+                    <div class="metric-value" id="valCycles">0</div>
+                </div>
+            </div>
+            <div class="metric-card glass-panel">
+                <div class="metric-icon"><i class="fa-solid fa-bolt"></i></div>
+                <div class="metric-info">
+                    <h3>Threshold Voltage</h3>
+                    <div class="metric-value"><span id="valVth">1.50</span> V</div>
+                </div>
+            </div>
+            <div class="metric-card glass-panel">
+                <div class="metric-icon"><i class="fa-solid fa-battery-three-quarters"></i></div>
+                <div class="metric-info">
+                    <h3>FG Charge Level</h3>
+                    <div class="metric-value"><span id="valCharge">0</span> %</div>
+                </div>
+            </div>
+            <div class="metric-card glass-panel" id="healthCard">
+                <div class="metric-icon"><i class="fa-solid fa-heart-pulse"></i></div>
+                <div class="metric-info">
+                    <h3>Cell Health</h3>
+                    <div class="metric-value"><span id="valHealth">100.0</span> %</div>
+                </div>
+            </div>
+            <div class="metric-card glass-panel" id="stateCard">
+                <div class="metric-icon"><i class="fa-solid fa-memory"></i></div>
+                <div class="metric-info">
+                    <h3>Current State</h3>
+                    <div class="metric-value state-erased" id="valState">ERASED</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Main Content Grid -->
+        <div class="main-grid">
+            <!-- Visualizer -->
+            <div class="visualizer-section glass-panel">
+                <h2>Animated Cell Visualizer</h2>
+                <div class="visualizer-container">
+                    <div class="voltage-indicator" id="voltageIndicator">0V</div>
+                    <div class="nand-cell">
+                        <div class="terminal top-terminal">Control Gate (CG)</div>
+                        <div class="layer control-gate"></div>
+                        <div class="layer dielectric">ONO Dielectric</div>
+                        <div class="layer floating-gate" id="floatingGate">
+                            <span>Floating Gate (FG)</span>
+                            <div class="electrons-container" id="fgElectrons"></div>
+                        </div>
+                        <div class="layer tunnel-oxide">Tunnel Oxide</div>
+                        <div class="layer substrate">
+                            <div class="n-plus source">Source (N+)</div>
+                            <div class="n-plus drain">Drain (N+)</div>
+                            <span>P-Substrate</span>
+                            <div class="electrons-container" id="subElectrons"></div>
+                        </div>
+                        <div class="terminal bottom-terminal">Body / Substrate</div>
+                    </div>
+                </div>
+                <div id="errorWarning" class="error-warning hidden">
+                    <i class="fa-solid fa-triangle-exclamation"></i>
+                    <span>WARNING: Cell health critical. High probability of bit errors due to charge trapping and tunnel oxide degradation.</span>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="controls-section glass-panel">
+                <h2>Interactive Control Panel</h2>
+                
+                <div class="control-group">
+                    <label>Programming Voltage (Vprog): <span id="lblVprog">18</span>V</label>
+                    <input type="range" id="sliderVprog" min="14" max="22" step="0.5" value="18">
+                </div>
+                
+                <div class="control-group">
+                    <label>Erase Voltage (Verase): <span id="lblVerase">-18</span>V</label>
+                    <input type="range" id="sliderVerase" min="-22" max="-14" step="0.5" value="-18">
+                </div>
+                
+                <div class="control-group">
+                    <label>Pulse Duration: <span id="lblPulse">100</span>µs</label>
+                    <input type="range" id="sliderPulse" min="10" max="1000" step="10" value="100">
+                </div>
+
+                <div class="action-buttons">
+                    <button id="btnProgram" class="btn primary-btn"><i class="fa-solid fa-arrow-down"></i> Program</button>
+                    <button id="btnErase" class="btn secondary-btn"><i class="fa-solid fa-arrow-up"></i> Erase</button>
+                    <button id="btnRead" class="btn outline-btn"><i class="fa-solid fa-book-open"></i> Read</button>
+                </div>
+
+                <hr class="divider">
+
+                <h3>Mass Endurance Testing</h3>
+                <div class="endurance-controls">
+                    <button id="btnTest100" class="btn test-btn"><i class="fa-solid fa-forward"></i> 100 Cycles</button>
+                    <button id="btnTest1k" class="btn test-btn"><i class="fa-solid fa-forward-fast"></i> 1k Cycles</button>
+                    <button id="btnTest10k" class="btn test-btn"><i class="fa-solid fa-forward-step"></i> 10k Cycles</button>
+                </div>
+                
+                <div class="progress-container hidden" id="progressContainer">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                    </div>
+                    <div class="progress-text" id="progressText">0%</div>
+                </div>
+
+                <button id="btnReset" class="btn danger-btn"><i class="fa-solid fa-rotate-left"></i> Full Reset</button>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="charts-section">
+            <div class="chart-container glass-panel">
+                <h3>Vth Shift Tracker</h3>
+                <div class="canvas-wrapper"><canvas id="vthChart"></canvas></div>
+            </div>
+            <div class="chart-container glass-panel">
+                <h3>Vth Distribution (1024 Cells)</h3>
+                <div class="canvas-wrapper"><canvas id="histogramChart"></canvas></div>
+            </div>
+            <div class="chart-container glass-panel">
+                <h3>Endurance Curve (Vth Window)</h3>
+                <div class="canvas-wrapper"><canvas id="enduranceChart"></canvas></div>
+            </div>
+            <div class="chart-container glass-panel">
+                <h3>Floating Gate Charge Transfer</h3>
+                <div class="canvas-wrapper"><canvas id="chargeChart"></canvas></div>
+            </div>
+        </div>
+
+        <!-- Reference Section -->
+        <div class="reference-section glass-panel">
+            <h2><i class="fa-solid fa-book"></i> Reference & Physics</h2>
+            <div class="ref-grid">
+                <div class="ref-card">
+                    <h4>Programming (Fowler-Nordheim Tunneling)</h4>
+                    <p>When a high positive voltage (e.g., 18V) is applied to the Control Gate, electrons in the P-substrate are drawn towards the gate. They tunnel through the thin Tunnel Oxide layer via Fowler-Nordheim tunneling and become trapped in the Floating Gate. This trapped negative charge increases the cell's Threshold Voltage (Vth).</p>
+                </div>
+                <div class="ref-card">
+                    <h4>Erasing (FN Tunneling)</h4>
+                    <p>To erase the cell, a high negative voltage is applied to the Control Gate (or high positive to the substrate). This reverses the electric field, forcing the trapped electrons out of the Floating Gate and back into the substrate, thereby lowering the Threshold Voltage to its erased state.</p>
+                </div>
+                <div class="ref-card">
+                    <h4>Endurance & Degradation</h4>
+                    <p>Repeated Program/Erase (P/E) cycles damage the Tunnel Oxide. Electrons get permanently trapped in the oxide layer (Charge Trapping) and chemical bonds break (Interface States). This causes the Vth window to narrow: Erased Vth creeps up, and Programmed Vth creeps down. Eventually, the states become indistinguishable, leading to bit errors.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
